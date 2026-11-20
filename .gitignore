@@ -1,0 +1,23 @@
+# environment and bytecode
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+
+# personal data and generated logs: never commit
+*.db
+*.sqlite
+*.sqlite3
+notes.txt
+command_log*.txt
+performance_log*.txt
+.env
+*.env
+*.key
+*.pem
+config/*.local.json
+
+# scratch files
+*_patched.py
+patch_batch*.py
+*_backup*
