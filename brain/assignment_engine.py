@@ -2043,7 +2043,9 @@ class AssignmentEngine:
         os.makedirs(self.output_root, exist_ok=True)
 
         if kind in ("essay", "report"):
-            doc_writers.write_docx(path, draft["title"], draft["sections"])
+            doc_writers.write_docx(
+                path, draft["title"], draft["sections"], kind=kind
+            )
         elif kind == "presentation":
             doc_writers.write_pptx(path, draft["title"], draft["slides"])
         else:

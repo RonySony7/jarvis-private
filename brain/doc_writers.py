@@ -6,13 +6,17 @@ These functions only write what they are given, to the exact path they
 are given. The caller (AssignmentEngine) is responsible for asking the
 user first and for choosing a safe, new path.
 
+The look of Word and PowerPoint files comes from brain/design_system.py
+(themes: corporate, modern, minimal).
+
 Word and PowerPoint support needs two free packages:
 
     pip install python-docx python-pptx
 """
 
 import os
-import re
+
+from brain import design_system
 
 
 class MissingPackage(Exception):
@@ -55,7 +59,7 @@ def missing_package_for(kind):
 # WORD
 # =========================================================
 
-def write_docx(path, title, sections):
+def write_docx(path, title, sections, theme=None, kind=None):
     """
     sections: list of (heading, text). Blank lines separate paragraphs.
     Lines starting with "- " become bullets. Every "[add source]"
@@ -63,112 +67,29 @@ def write_docx(path, title, sections):
     """
 
     try:
-        import docx
-        from docx.enum.text import WD_COLOR_INDEX
+        import docx  # noqa: F401
     except ImportError:
         raise MissingPackage("python-docx")
 
-    document = docx.Document()
-
-    document.add_heading(title, level=0)
-
-    def add_runs(paragraph, text):
-
-        for part in re.split(r"(\[add source\])", text):
-
-            if not part:
-                continue
-
-            run = paragraph.add_run(part)
-
-            if part == PLACEHOLDER:
-                run.font.highlight_color = WD_COLOR_INDEX.YELLOW
-
-    for heading, text in sections:
-
-        if heading:
-            document.add_heading(heading, level=1)
-
-        for block in re.split(r"\n\s*\n", (text or "").strip()):
-
-            lines = [line for line in block.split("\n") if line.strip()]
-
-            if not lines:
-                continue
-
-            if all(
-                line.strip().startswith(("- ", "\u2022 ", "* "))
-                for line in lines
-            ):
-
-                for line in lines:
-
-                    paragraph = document.add_paragraph(
-                        style="List Bullet"
-                    )
-
-                    add_runs(paragraph, line.strip()[2:].strip())
-
-            else:
-
-                paragraph = document.add_paragraph()
-
-                add_runs(paragraph, " ".join(l.strip() for l in lines))
-
-    document.save(path)
+    design_system.build_docx(path, title, sections, theme=theme, kind=kind)
 
 
 # =========================================================
 # POWERPOINT
 # =========================================================
 
-def write_pptx(path, title, slides):
+def write_pptx(path, title, slides, theme=None):
     """
     slides: list of dicts with "title", "bullets" (list of str) and
-    optional "notes" (speaker notes). A title slide is added first.
+    optional "notes" (speaker notes). A cover slide is added first.
     """
 
     try:
-        from pptx import Presentation
+        import pptx  # noqa: F401
     except ImportError:
         raise MissingPackage("python-pptx")
 
-    presentation = Presentation()
-
-    first = presentation.slides.add_slide(presentation.slide_layouts[0])
-    first.shapes.title.text = title
-
-    for slide in slides:
-
-        page = presentation.slides.add_slide(presentation.slide_layouts[1])
-        page.shapes.title.text = slide.get("title", "")
-
-        frame = page.placeholders[1].text_frame
-
-        bullets = slide.get("bullets") or [""]
-
-        frame.text = bullets[0]
-
-        for bullet in bullets[1:]:
-            frame.add_paragraph().text = bullet
-
-        # Choose the font size from the amount of text so that nothing
-        # runs off the bottom of the slide.
-        from pptx.util import Pt
-
-        amount = sum(len(b) for b in bullets)
-        size = 28 if amount <= 170 else 24 if amount <= 380 else 20
-
-        for paragraph in frame.paragraphs:
-            for run in paragraph.runs:
-                run.font.size = Pt(size)
-
-        notes = slide.get("notes")
-
-        if notes:
-            page.notes_slide.notes_text_frame.text = notes
-
-    presentation.save(path)
+    design_system.build_pptx(path, title, slides, theme=theme)
 
 
 # =========================================================
