@@ -195,6 +195,28 @@ class DesignSystemTests(unittest.TestCase):
         self.assertEqual(title_size(deck.slides[1]), 32.0)
         self.assertEqual(title_size(deck.slides[2]), 26.0)
 
+    def test_footer_boxes_have_a_fixed_width_and_wrap(self):
+
+        path = self.path("deck.pptx")
+        doc_writers.write_pptx(path, "Cloud Security", SLIDES)
+        slide = pptx.Presentation(path).slides[1]
+
+        found = 0
+
+        for item in slide.shapes:
+
+            if item.has_text_frame and item.text_frame.text in (
+                "Cloud Security", "1"
+            ):
+                body = item.text_frame._txBody.bodyPr
+                self.assertEqual(body.get("wrap"), "square")
+                self.assertIsNone(body.find(
+                    "{http://schemas.openxmlformats.org/drawingml/2006/"
+                    "main}spAutoFit"))
+                found += 1
+
+        self.assertEqual(found, 2)
+
     def test_no_tool_names_in_file_properties(self):
 
         path = self.path("deck.pptx")

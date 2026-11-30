@@ -196,6 +196,15 @@ def build_pptx(path, title, slides, theme=None, subtitle=None):
 
         etree.SubElement(properties, qn("a:buChar")).set("char", "\u25cf")
 
+    def fixed_box(item):
+        """Fixed width, wrapping on, no shrink-to-text."""
+
+        frame = item.text_frame
+        frame.word_wrap = True
+        frame.auto_size = MSO_AUTO_SIZE.NONE
+
+        return frame
+
     def background(slide, color):
 
         slide.background.fill.solid()
@@ -284,7 +293,7 @@ def build_pptx(path, title, slides, theme=None, subtitle=None):
         left = slide.shapes.add_textbox(
             Inches(0.9), Inches(6.95), Inches(9.0), Inches(0.35)
         )
-        frame = left.text_frame
+        frame = fixed_box(left)
         frame.text = footer_title
         frame.paragraphs[0].alignment = PP_ALIGN.LEFT
         style_runs(frame.paragraphs[0], 11, t.muted, False, t.body_font)
@@ -292,7 +301,7 @@ def build_pptx(path, title, slides, theme=None, subtitle=None):
         right = slide.shapes.add_textbox(
             Inches(11.4), Inches(6.95), Inches(1.0), Inches(0.35)
         )
-        frame = right.text_frame
+        frame = fixed_box(right)
         frame.text = str(number - 1)
         frame.paragraphs[0].alignment = PP_ALIGN.RIGHT
         style_runs(frame.paragraphs[0], 11, t.accent, True, t.body_font)
