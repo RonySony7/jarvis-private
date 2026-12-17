@@ -55,7 +55,11 @@ from brain.assignment_engine import (
 
 class OllamaBrain:
 
-    def __init__(self):
+    def __init__(self, demo=None):
+
+        # Demo mode (python .\main.py --demo): a DemoEnvironment with
+        # temporary data. None means the normal, real setup.
+        self.demo = demo
 
         self.conversation_history = []
         self.max_history_messages = 10
@@ -85,16 +89,38 @@ class OllamaBrain:
 
         self._last_context = None
 
-        self.memory = MemoryManager()
+        self.memory = (
+            MemoryManager(database_path=demo.database)
+            if demo else MemoryManager()
+        )
         self.memory_extractor = MemoryExtractor()
         self.memory_gate = MemoryGate()
-        self.vector_memory = VectorMemory()
+        self.vector_memory = (
+            VectorMemory(database_path=demo.database)
+            if demo else VectorMemory()
+        )
         self.question_analyzer = QuestionAnalyzer()
-        self.command_router = CommandRouter()
+        self.command_router = (
+            CommandRouter(notes_path=demo.notes, log_path=demo.log)
+            if demo else CommandRouter()
+        )
         self.web_router = WebRouter()
-        self.file_router = FileRouter()
+
+        if demo:
+            self.web_router.default_city = demo.default_city
+        self.file_router = (
+            FileRouter(folders=[demo.files], log_path=demo.log)
+            if demo else FileRouter()
+        )
         self.assignment_engine = AssignmentEngine(
-            llm=self._assignment_llm
+            llm=self._assignment_llm,
+            **(
+                {
+                    "output_root": demo.assignments,
+                    "log_path": demo.log,
+                }
+                if demo else {}
+            )
         )
 
     # =========================================================

@@ -1,5 +1,7 @@
+import sys
 import threading
 
+from brain import demo_mode
 from brain.ollama_brain import OllamaBrain
 from memory.memory_manager import MemoryCategory
 
@@ -97,7 +99,26 @@ def warm_up_models(brain):
 def main():
     print("JARVIS is ready. Type /exit to quit.")
 
-    brain = OllamaBrain()
+    # python .\main.py --demo : fake profile, temporary data, masked
+    # output. The real database and folders are never touched.
+    mask = lambda text: text
+
+    if "--demo" in sys.argv:
+
+        demo = demo_mode.create_demo_environment()
+        mask = demo.mask
+        brain = OllamaBrain(demo=demo)
+
+        loaded = demo_mode.seed_demo_memories(brain)
+
+        print(
+            "DEMO MODE: made-up profile, temporary data, nothing real is "
+            f"read or saved ({loaded} demo memories loaded)."
+        )
+
+    else:
+
+        brain = OllamaBrain()
 
     threading.Thread(
         target=warm_up_models,
@@ -424,7 +445,7 @@ def main():
         response = brain.ask(prompt)
 
         print("JARVIS:")
-        print(response)
+        print(mask(response))
 
 
 if __name__ == "__main__":
