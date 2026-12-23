@@ -29,6 +29,8 @@ Design rules:
 import json
 import unicodedata
 from datetime import datetime, timedelta, timezone
+
+from brain.language_fixes import canonical_news
 import os
 import re
 import urllib.error
@@ -322,6 +324,9 @@ class WebRouter:
 
         if not cleaned:
             return None
+
+        # "give me football news" -> "news about football"
+        cleaned = canonical_news(cleaned)
 
         matchers = (
             self._match_choice,

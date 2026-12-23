@@ -52,6 +52,12 @@ from brain.assignment_engine import (
     AssignmentEngine
 )
 
+from brain.language_fixes import (
+    answer_identity,
+    expand_contractions,
+    restore_case
+)
+
 
 class OllamaBrain:
 
@@ -1463,6 +1469,18 @@ class OllamaBrain:
         content
     ):
 
+        return restore_case(
+            self._extract_favorite_value_raw(
+                content
+            ),
+            content
+        )
+
+    def _extract_favorite_value_raw(
+        self,
+        content
+    ):
+
         normalized = self._normalize_text(
             content
         )
@@ -2061,6 +2079,25 @@ class OllamaBrain:
         content
     ):
 
+        # Same result as before, but the subject keeps the capital
+        # letters the user typed ("BMW", not "bmw").
+        polarity, subject = self._preference_statement_raw(
+            content
+        )
+
+        return (
+            polarity,
+            restore_case(
+                subject,
+                content
+            )
+        )
+
+    def _preference_statement_raw(
+        self,
+        content
+    ):
+
         cleaned = self._clean_memory_content(
             content
         )
@@ -2183,6 +2220,27 @@ class OllamaBrain:
     # =========================================================
 
     def _extract_personal_information_subject(
+        self,
+        text
+    ):
+
+        # Same subject as before, but the value keeps the capital
+        # letters the user typed ("Alex Morgan", not "alex morgan").
+        subject, value = (
+            self._extract_personal_information_subject_raw(
+                text
+            )
+        )
+
+        return (
+            subject,
+            restore_case(
+                value,
+                text
+            )
+        )
+
+    def _extract_personal_information_subject_raw(
         self,
         text
     ):
@@ -4418,6 +4476,33 @@ class OllamaBrain:
         self,
         prompt
     ):
+
+        # -----------------------------------------------------
+        # LANGUAGE FIXES (batch 6)
+        #
+        # "whats my age" -> "what is my age" before anything else
+        # looks at the message, so every recogniser sees one form.
+        # Questions about JARVIS itself get a true, fixed answer
+        # instead of whatever the language model makes up.
+        # -----------------------------------------------------
+
+        prompt = expand_contractions(
+            prompt
+        )
+
+        identity_response = answer_identity(
+            prompt,
+            MODEL_NAME
+        )
+
+        if identity_response is not None:
+
+            self._record_conversation_turn(
+                prompt,
+                identity_response
+            )
+
+            return identity_response
 
         # -----------------------------------------------------
         # COMPOUND REQUESTS
