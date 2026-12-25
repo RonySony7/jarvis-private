@@ -31,6 +31,7 @@ import unicodedata
 from datetime import datetime, timedelta, timezone
 
 from brain.language_fixes import canonical_news
+from brain.news_followup import NewsContext, handle_follow_up
 import os
 import re
 import urllib.error
@@ -262,6 +263,7 @@ class WebRouter:
         self._clock = clock or self._utc_now
         self._pending = None
         self.always_ask = False
+        self._news_context = NewsContext()
 
         self.enabled = True
         self.default_city = "Berlin"
@@ -325,6 +327,12 @@ class WebRouter:
         if not cleaned:
             return None
 
+        topic = self._news_context.take(self._clock())
+        follow_up = handle_follow_up(self, cleaned, topic)
+
+        if follow_up is not None:
+            return follow_up
+
         # "give me football news" -> "news about football"
         cleaned = canonical_news(cleaned)
 
@@ -344,6 +352,14 @@ class WebRouter:
                 response = matcher(cleaned)
 
                 if response is not None:
+
+                    if matcher == self._match_news:
+                        about = self._NEWS_ABOUT.fullmatch(cleaned)
+                        self._news_context.remember(
+                            about.group(1) if about else "",
+                            self._clock()
+                        )
+
                     return response
 
         except (
