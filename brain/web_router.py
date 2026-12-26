@@ -141,12 +141,14 @@ def default_fetcher(url):
     return data
 
 
-def default_search(query, max_results):
+def default_search(query, max_results, timelimit=None):
 
     # Optional dependency, imported only when a web search is asked for.
     from ddgs import DDGS
 
-    return list(DDGS().text(query, max_results=max_results))
+    return list(DDGS().text(
+        query, max_results=max_results, timelimit=timelimit
+    ))
 
 
 # =============================================================
@@ -1018,13 +1020,14 @@ class WebRouter:
 
         return self._web_search(query)
 
-    def _web_search(self, query):
+    def _web_search(self, query, timelimit=None):
 
         self._service = "DuckDuckGo"
 
         try:
 
-            results = self._search(query, 5)
+            extra = {"timelimit": timelimit} if timelimit else {}
+            results = self._search(query, 5, **extra)
 
         except ImportError:
 

@@ -98,6 +98,7 @@ def _follow(router, text, topic):
 
     found = _THEIR.fullmatch(text)
     note = ""
+    scores = False
 
     if found:
 
@@ -113,12 +114,18 @@ def _follow(router, text, topic):
         query = topic
 
         if kind != "news":
-            query += " next match" if found.group("next") else " match"
 
-            if kind in ("result", "score"):
-                query += " result"
+            if found.group("next"):
+                query += " next match"
+                note = "These are headlines, Sir, not a confirmed fixture.\n"
 
-            note = "These are headlines, Sir, not a confirmed score.\n"
+            else:
+                query += " final score"
+                scores = True
+                note = (
+                    "These are search results, Sir, not a confirmed score. "
+                    "Please check the dates.\n"
+                )
 
     else:
 
@@ -138,6 +145,10 @@ def _follow(router, text, topic):
     router._news_context.remember(subject, router._clock())
 
     try:
+
+        if scores:
+            return note + router._web_search(query, "w")
+
         return note + router._news(query)
 
     except (urllib.error.URLError, TimeoutError, ConnectionError, OSError):
