@@ -198,8 +198,9 @@ def answer_identity(text, model_name="the local language model"):
 # ---------------------------------------------------------
 
 _NEWS_VERB = re.compile(
-    r"^(?:(?:tell|give|show|read|get|find|bring) me|i want|i need|"
-    r"can i (?:get|have|see)|could you (?:tell|give|show) me)\s+"
+    r"^(?:(?:cn|cud|can|could) u |(?:cn|cud) you )?"
+    r"(?:(?:tell|give|show|read|get|find|bring)(?: me)?|i want|i need|"
+    r"can i (?:get|have|see)|could you (?:tell|give|show)(?: me)?)\s+"
     r"(?:the |some |any )?",
     re.IGNORECASE,
 )
