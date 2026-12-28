@@ -2,7 +2,11 @@ import sys
 import threading
 
 from brain import demo_mode
+from brain import scores
+from brain.holding_reply import ask_with_holding
+from brain import manual_memory
 from brain.ollama_brain import OllamaBrain
+from brain.route_trace import RouteTrace
 from memory.memory_manager import MemoryCategory
 
 
@@ -120,6 +124,12 @@ def main():
 
         brain = OllamaBrain()
 
+    scores.install(brain.web_router)
+
+    # python .\main.py --trace : show which route answered each
+    # message and how long it took. Works together with --demo.
+    trace = RouteTrace(brain) if "--trace" in sys.argv else None
+
     threading.Thread(
         target=warm_up_models,
         args=(brain,),
@@ -161,17 +171,13 @@ def main():
                     memory_content
                 )
 
-                memory_id = brain.memory.save_memory(
-                    memory_content,
-                    category
-                )
-
                 print("JARVIS:")
                 print(
-                    f"Memory saved with ID {memory_id}."
-                )
-                print(
-                    f"Category detected: {category}"
+                    mask(manual_memory.remember(
+                        brain,
+                        memory_content,
+                        category
+                    ))
                 )
 
             except ValueError as error:
@@ -403,32 +409,15 @@ def main():
                     )
                 )
 
-                updated = (
-                    brain.memory.update_memory(
+                print("JARVIS:")
+                print(
+                    mask(manual_memory.update(
+                        brain,
                         memory_id,
                         new_content,
                         new_category
-                    )
+                    ))
                 )
-
-                print("JARVIS:")
-
-                if updated:
-                    print(
-                        f"Memory {memory_id} "
-                        "updated successfully."
-                    )
-                    print(
-                        f"Category: "
-                        f"{old_category} -> "
-                        f"{new_category}"
-                    )
-
-                else:
-                    print(
-                        f"Memory {memory_id} "
-                        "was not found."
-                    )
 
             except ValueError:
                 print("JARVIS:")
@@ -442,10 +431,13 @@ def main():
         # NORMAL AI REQUEST
         # =========================================================
 
-        response = brain.ask(prompt)
+        response = ask_with_holding(brain, prompt)
 
         print("JARVIS:")
         print(mask(response))
+
+        if trace:
+            print(trace.last_line)
 
 
 if __name__ == "__main__":

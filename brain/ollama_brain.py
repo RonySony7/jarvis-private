@@ -59,6 +59,8 @@ from brain.language_fixes import (
 )
 
 
+from brain.source_guard import guard_sources
+
 class OllamaBrain:
 
     def __init__(self, demo=None):
@@ -3768,6 +3770,18 @@ class OllamaBrain:
         if category not in valid_categories:
             return None
 
+        return self.store_memory(
+            content.strip(),
+            category
+        )
+
+    def store_memory(
+        self,
+        content,
+        category
+    ):
+        """Stores one memory with contradiction handling and embedding."""
+
         content = content.strip()
 
         # -----------------------------------------------------
@@ -5272,6 +5286,12 @@ class OllamaBrain:
             answer,
             flags=re.IGNORECASE
         ).strip()
+
+        # A model reply must not claim a source it never looked up.
+        answer = guard_sources(
+            prompt,
+            answer
+        )
 
         # =====================================================
         # CLEAN MEMORY RESPONSE

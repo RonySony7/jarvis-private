@@ -220,6 +220,26 @@ _NEWS_SHAPE = re.compile(
     r"(?:\s+(?:about|on|for|from)\s+(?P<after>.+))?"
 )
 
+# Topics that may be asked for without a verb: "football news",
+# "movie updates". A fixed list, so that "good news", "fake news"
+# or "software updates" are never mistaken for a headline request.
+_TOPICS = (
+    r"(?P<topic>football|soccer|sports?|tech|technology|business|"
+    r"science|world|movies?|films?|music|gaming|health)"
+)
+
+_BARE_NEWS = re.compile(
+    r"(?:(?:what is|what are) (?:the )?|any |the )?"
+    r"(?:(?:latest|top|todays|today's|current|recent|breaking|new|big)"
+    r"\s+)*"
+    + _TOPICS +
+    r"\s+(?:news(?:\s+updates)?|headlines|updates)"
+    r"(?:\s+(?:for today|right now|today|now|please))*"
+)
+
+# "give me football updates": "updates" counts only for listed topics.
+_TOPIC_UPDATES = re.compile(_TOPICS + r"\s+(?:news\s+)?updates")
+
 
 def canonical_news(text):
     """
@@ -233,12 +253,26 @@ def canonical_news(text):
 
     lowered = text.strip().replace("\u2019", "'").lower()
 
+    # The whole message is a listed topic plus "news" or "updates".
+    bare = _BARE_NEWS.fullmatch(lowered.rstrip(" ?.!"))
+
+    if bare:
+        return f"news about {bare.group('topic')}"
+
+    if lowered.rstrip(" ?.!") == "breaking news":
+        return "latest news"
+
     if not _NEWS_VERB.match(lowered):
         return text
 
     rest = _NEWS_VERB.sub("", lowered, count=1)
     rest = _NEWS_TAIL.sub("", rest)
     rest = _NEWS_ADJECTIVES.sub("", rest)
+
+    updates = _TOPIC_UPDATES.fullmatch(rest.strip())
+
+    if updates:
+        return f"news about {updates.group('topic')}"
 
     found = _NEWS_SHAPE.fullmatch(rest.strip())
 
