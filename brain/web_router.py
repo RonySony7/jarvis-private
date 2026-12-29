@@ -243,8 +243,12 @@ class WebRouter:
     )
 
     _SEARCH = re.compile(
+        r"(?:(?:can|cn|could) (?:u|you)\s+)?(?:please\s+)?"
         r"(?:search(?: the web| the internet| online)? for|"
-        r"web search(?: for)?|search online for)\s+(.+)",
+        r"we[bd] ?search(?: for)?|"
+        r"(?:do|run) (?:a )?we[bd] ?search(?: for| on| about)?|"
+        r"google(?!\s+(?:news|is|was|has|did|does|drive|docs|maps|"
+        r"calendar|chrome|sheets|slides|translate)\b)(?: for)?)\s+(.+)",
         re.IGNORECASE
     )
 
