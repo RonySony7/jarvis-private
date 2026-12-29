@@ -8,7 +8,7 @@ hallucinated and every answer names its source:
   * weather            -> Open-Meteo
   * "look up <topic>"  -> Wikipedia
   * news headlines     -> BBC News RSS ("news about X" -> Google News RSS)
-  * "search for <x>"   -> DuckDuckGo (optional: needs  pip install ddgs)
+  * "search for <x>"   -> DuckDuckGo, then Yahoo (optional: needs  pip install ddgs)
 
 Design rules:
 
@@ -141,14 +141,9 @@ def default_fetcher(url):
     return data
 
 
-def default_search(query, max_results, timelimit=None):
+from brain import search_services
 
-    # Optional dependency, imported only when a web search is asked for.
-    from ddgs import DDGS
-
-    return list(DDGS().text(
-        query, max_results=max_results, timelimit=timelimit
-    ))
+default_search = search_services.Search()
 
 
 # =============================================================
@@ -1007,7 +1002,7 @@ class WebRouter:
         return titles
 
     # =========================================================
-    # GENERAL WEB SEARCH (DuckDuckGo, optional)
+    # GENERAL WEB SEARCH (DuckDuckGo then Yahoo, optional)
     # =========================================================
 
     def _match_search(self, text):
@@ -1040,6 +1035,15 @@ class WebRouter:
                 "Please run:  pip install ddgs"
             )
 
+        except search_services.SearchRefused:
+
+            return (
+                "Neither DuckDuckGo nor Yahoo returned results "
+                f"for \"{clean_text(query, 80)}\", Sir. They may be "
+                "refusing automated searches."
+            )
+
+        source = getattr(results, "source", "DuckDuckGo")
         results = [r for r in (results or []) if isinstance(r, dict)][:3]
 
         if not results:
@@ -1061,6 +1065,6 @@ class WebRouter:
             if href.lower().startswith(("http://", "https://")):
                 lines.append(f"   {clean_text(href, 200)}")
 
-        lines.append("Source: DuckDuckGo")
+        lines.append(f"Source: {source}")
 
         return "\n".join(lines)
